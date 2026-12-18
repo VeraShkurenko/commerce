@@ -6,6 +6,7 @@ import { AppContext } from "../../features/app_context/AppContext";
 import Profile from "./ui/Profile";
 import GlobalState from "../../features/global_state/GlobalState";
 import { ModalIcon } from "../../features/modal/ModalIcon";
+import type { UserType } from "../../entities/user/model/UserType";
 import type ISignupData from "../../entities/user/model/ISignupData";
 
 // Перевірка форми реєстрації, правила узгоджені з бекендом
@@ -19,6 +20,20 @@ function signupError(d:ISignupData):string|null {
     if(d.password != d.repeat) return "Паролі не збігаються";
     if(!d.isAgree) return "Необхідна згода з політикою конфіденційності";
     return null;
+}
+
+// Встановлення стану "користувач увійшов" - спільне для форми входу та реєстрації
+function useSignIn() {
+    const {setUser} = useContext(AppContext);
+    return (user:UserType, remember:boolean) => {
+        // зберігаємо одержану інформацію у постійному сховищі
+        if(remember) {
+            window.localStorage.setItem("user-231", JSON.stringify(user));
+        }
+        // змінюємо стан застосунку
+        GlobalState.token = user.token;
+        setUser(user);
+    };
 }
 
 export default function Auth() {
@@ -43,14 +58,15 @@ function AuthPage() {
             />
     </div>
         <hr />
-        {pageMode == 1 ? <AuthForm /> : <SignUp onSuccess={() => setPageMode(1)} />}
+        {pageMode == 1 ? <AuthForm /> : <SignUp onLoginRequired={() => setPageMode(1)} />}
     </>
 }
 
 
 
-function SignUp({onSuccess}:{onSuccess:() => void}) {
-    const {setBusy, showModal} = useContext(AppContext);
+function SignUp({onLoginRequired}:{onLoginRequired:() => void}) {
+    const {setBusy, showModal, showToast} = useContext(AppContext);
+    const signIn = useSignIn();
     const [signupData, setSignupData] = useState<ISignupData>({
         name: "", email: "", login: "", password: "", repeat: "", isAgree: false,        
     });    
@@ -71,15 +87,26 @@ function SignUp({onSuccess}:{onSuccess:() => void}) {
         }
         setBusy(true);
         UserDao.signUp(signupData)
-        .then(r => {
+        .then(async r => {
             if(r.status.isOk) {
-                showModal({
-                    title: "Реєстрація",
-                    message: "Реєстрація успішна, увійдіть зі своїм логіном і паролем",
-                    icon: ModalIcon.information,
-                    buttons: [{title: "Закрити"}],
-                });
-                onSuccess();
+                // одразу входимо з введеними логіном і паролем
+                const user = await UserDao
+                    .authenticate(signupData.login, signupData.password)
+                    .catch(err => { console.error(err); return null; });
+                if(user) {
+                    signIn(user, true);
+                    showToast({message: "Реєстрація успішна, вітаємо!"});
+                }
+                else {
+                    // користувача вже створено, тому повторна реєстрація не потрібна
+                    showModal({
+                        title: "Реєстрація",
+                        message: "Реєстрація успішна, але увійти автоматично не вдалося. Увійдіть зі своїм логіном і паролем",
+                        icon: ModalIcon.information,
+                        buttons: [{title: "Закрити"}],
+                    });
+                    onLoginRequired();
+                }
             }
             else {
                 showError(r.status.code == 409 ? "Цей логін уже зайнятий, оберіть інший"
@@ -151,14 +178,11 @@ function SignUp({onSuccess}:{onSuccess:() => void}) {
         </div>
     </div>
     </>;
-    /*
-Д.З. Реалізувати вхід (автентифікацію) до фронтенду у разі
-успішного результату реєстрації (з використанням введених логіну і паролю)
-    */
 }
 
 function AuthForm() {
-    const {setUser, setBusy} = useContext(AppContext);
+    const {setBusy} = useContext(AppContext);
+    const signIn = useSignIn();
 
     const [login, setLogin] = useState<string>("");
     const [password, setPassword] = useState<string>("");
@@ -181,13 +205,7 @@ function AuthForm() {
                     alert("У вході відмовлено");
                 }
                 else {
-                    // зберігаємо одержану інформацію у постійному сховищі
-                    if(remember) {
-                        window.localStorage.setItem("user-231", JSON.stringify(res));
-                    }
-                    // змінюємо стан застосунку
-                    GlobalState.token = res.token;
-                    setUser(res);
+                    signIn(res, remember);
                 }
             })
             .finally(() => {
