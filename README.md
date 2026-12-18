@@ -1,73 +1,78 @@
-# React + TypeScript + Vite
+# Комерція: інтернет-магазин (фронтенд)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Підсумковий навчальний проєкт групи KN-P-231, IT Step University. Односторінковий застосунок на React, який працює з бекендом на Java.
 
-Currently, two official plugins are available:
+**Бекенд:** [VeraShkurenko/java231web](https://github.com/VeraShkurenko/java231web)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+![Головна сторінка](docs/home.png)
 
-## React Compiler
+| Розділ | Товар |
+|---|---|
+| ![Розділ з товарами](docs/section.png) | ![Сторінка товару](docs/product.png) |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Кабінет та історія | Замовлення |
+|---|---|
+| ![Кабінет користувача](docs/profile.png) | ![Деталі замовлення](docs/order.png) |
 
-## Expanding the ESLint configuration
+## Можливості
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+- **Каталог.** Розділи на головній сторінці з пагінацією. У картці товару є кнопка «Придбати», якщо версія одна, або кількість версій, якщо їх декілька.
+- **Сторінка товару.** Усі версії з ціною та наявністю, кожну можна окремо додати до кошика.
+- **Кошик.** Зміна кількості, перерахунок суми, збереження у браузері. Адреса `/cart?checkout=true` одразу починає оформлення.
+- **Оформлення замовлення.** Підтвердження суми, перевірка ціни й залишків на сервері, перехід до створеного замовлення.
+- **Користувач.** Реєстрація з перевіркою форми, автоматичний вхід після неї, вхід і вихід.
+- **Кабінет.** Історія замовлень і перегляд окремого замовлення.
+- **Помилки.** Відповіді сервера у форматі `RestResponse` перетворюються на зрозумілі повідомлення, після 401 пропонується увійти знову.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Технології
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+React 19, TypeScript, Vite 7, React Router 7, Bootstrap 5
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Запуск
+
+Потрібен Node.js 20.19+ або 22.12+.
+
+1. Запустіть бекенд за [інструкцією](https://github.com/VeraShkurenko/java231web#запуск). Він має відповідати за адресою `http://localhost:8080/java231web/`.
+2. Запустіть фронтенд:
+
+```bash
+git clone https://github.com/VeraShkurenko/commerce.git
+cd commerce
+npm ci
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+3. Відкрийте <http://localhost:5173>.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Збірка для розгортання: `npm run build`, результат з'явиться в папці `dist`.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Сторінки
+
+| Адреса | Призначення |
+|---|---|
+| `/` | розділи товарів |
+| `/section/:slug` | товари розділу, наприклад `/section/gaming-joystick` |
+| `/product/:slug` | товар і його версії, наприклад `/product/sony-dualsense` |
+| `/cart` | кошик |
+| `/cart/:id` | деталі замовлення |
+| `/auth` | вхід і реєстрація, після входу кабінет |
+| `/privacy` | політика конфіденційності |
+
+## Структура
+
 ```
+src/
+├── app/        точка входу, маршрути, глобальний стан
+├── pages/      сторінки
+├── features/   кнопки, модальні вікна, обробка помилок
+├── entities/   моделі та запити до API (Dao)
+└── shared/     допоміжні засоби
+```
+
+## Обмеження
+
+- Пошук поки є заглушкою і завжди повертає порожній результат.
+- Неоформлений кошик зберігається лише у браузері, оплати немає.
+- Адреси бекенду прописані в коді й розраховані на локальний запуск.
+
+Джерела фотографій товарів та їх ліцензії: [CREDITS.md](https://github.com/VeraShkurenko/java231web/blob/master/src/main/webapp/storage/CREDITS.md).
