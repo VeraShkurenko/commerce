@@ -5,6 +5,7 @@ import ProductDao from "../../entities/product/api/ProductDao";
 import { AppContext } from "../../features/app_context/AppContext";
 import type ProductPageType from "../../entities/product/model/ProductPageType";
 import ProductCard from "../../entities/product/ui/ProductCard";
+import BuyButton from "../../entities/product/ui/BuyButton";
 import type IRestResponse from "../../entities/_rest/model/IRestResponse";
 
 
@@ -76,6 +77,10 @@ export default function Product() {
 
                     <div className="product-new-price">
                         {pv.price}
+                    </div>
+
+                    <div className="d-inline-block mt-3">
+                        <BuyButton product={pageData.product} version={pv} />
                     </div>
                 </div>
             </div>
