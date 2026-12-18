@@ -75,4 +75,4 @@ src/
 - Неоформлений кошик зберігається лише у браузері, оплати немає.
 - Адреси бекенду прописані в коді й розраховані на локальний запуск.
 
-Джерела фотографій товарів та їх ліцензії: [CREDITS.md](https://github.com/VeraShkurenko/java231web/blob/master/src/main/webapp/storage/CREDITS.md).
+Джерела фотографій товарів та їх ліцензії: [CREDITS.md](https://github.com/VeraShkurenko/java231web/blob/main/src/main/webapp/storage/CREDITS.md).
