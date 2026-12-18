@@ -44,7 +44,7 @@ export default function Product() {
                 <div className="col col-5">
                     <img
                         className="w-100"
-                        src={pv.imageUrl}
+                        src={pv.imageUrl ?? pageData.product.imageUrl}
                         alt={pageData.product.title}
                     />
                 </div>
