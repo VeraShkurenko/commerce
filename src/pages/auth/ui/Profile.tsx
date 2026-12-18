@@ -92,7 +92,7 @@ export default function Profile() {
                     {cart.createDt && new Date(cart.createDt).pretty()}<br/>
                 Загальна сума: {cart.price}, {cnt} {"Товар".ending(cnt, "ів", "", "и")}
                 {cart.cartItems.map(ci => <p>
-                    {ci.productVersion.title}
+                    {ci.productVersion.product?.title} {ci.productVersion.titleAddon}
                 </p>)}
             </Link>})}
         </div>

@@ -58,7 +58,7 @@ export default function CartItemCard({ cartItem }: { cartItem: CartItem }) {
        <div className="col col-2">
             <img
                 src={cartItem.productVersion?.imageUrl?? cartItem.productVersion?.product?.imageUrl}
-                alt={cartItem.productVersion?.product?.title+cartItem.productVersion?.tittleAddon}
+                alt={cartItem.productVersion?.product?.title + " " + (cartItem.productVersion?.titleAddon ?? "")}
                 className="w-100" />
             <div className="text-center">
                 <button className="btn btn-outline-secondary me-2" onClick={decClick}>-</button>
@@ -67,7 +67,7 @@ export default function CartItemCard({ cartItem }: { cartItem: CartItem }) {
             </div>
         </div>
         <div className="col col-6">
-            <h3>{cartItem.productVersion.title}</h3>
+            <h3>{cartItem.productVersion.product?.title} {cartItem.productVersion.titleAddon}</h3>
             <div>Гарантія 1 рік від {Math.round(cartItem.price * 0.1).toMoney()} грн</div>
             <div>Гарантія 2 роки від {Math.round(cartItem.price * 0.15).toMoney()} грн</div>
         </div>

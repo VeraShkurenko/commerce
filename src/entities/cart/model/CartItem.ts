@@ -1,4 +1,4 @@
-import type  IProduct  from "../../product/model/IProduct";
+import type IProductVersion from "../../product/model/IProductVersion";
 
 
 export default interface CartItem {
