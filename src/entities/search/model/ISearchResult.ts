@@ -1,7 +1,7 @@
-import type { ProductType } from "../../product/model/IProduct";
-import type { SectionType } from "../../section/model/SectionType";
+import type IProduct from "../../product/model/IProduct";
+import type IProductSection from "../../section/model/SectionType";
 
 export default interface ISearchResult {
-    products: Array<ProductType>,
-    sections: Array<SectionType>,
+    products: Array<IProduct>,
+    sections: Array<IProductSection>,
 }

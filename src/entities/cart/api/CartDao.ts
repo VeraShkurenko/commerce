@@ -68,6 +68,22 @@ export default class CartDao {
         return CartDao.#requestApi("/id/" + encodeURIComponent(id));
     }
 
+    // Оформлення замовлення. Ціну за одиницю передаємо, щоб сервер
+    // відмовив (409), якщо вона змінилась після додавання до кошику
+    static order(cart:CartType):Promise<CartType> {
+        return CartDao.#requestApi("", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+                cartItems: cart.cartItems.map(ci => ({
+                    productVersionId: ci.productVersionId,
+                    quantity: ci.quantity,
+                    price: ci.productVersion.price,
+                })),
+            }),
+        });
+    }
+
      static calcPrices(cart:CartType) {
         let total = 0.0;
         for(let ci of cart.cartItems) {

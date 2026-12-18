@@ -8,20 +8,26 @@ import type IProductSection from "../../entities/section/model/SectionType";
 
 export default function Home() {
     const [homePageContent, setHomePageContent] = useState<HomePageContent|null>(null);
+    const [isError, setError] = useState<boolean>(false);
     const [pagination, setPagination] = useState<IRestPagination>({page:1, pageSize:4, totalItems:0, totalPages: 0});
     
     useEffect(() => {
+        setError(false);
         SectionDao.getSections(pagination.page, pagination.pageSize).then(r => {
             setHomePageContent({
                 sections: r.data
             });
             setPagination(r.meta.pagination!);
+        }).catch(err => {
+            console.error(err);
+            setError(true);
         });
     }, [pagination.page]);
 
     return <>
     <h1 className="display-4"><i className="bi bi-house-heart"></i> Home, sweet home</h1>
     
+    {isError && <p>Не вдалося завантажити розділи, повторіть спробу пізніше</p>}
     <div className="content-container">
         {homePageContent?.sections.map(sec => 
             <SectionCard section={sec} key={sec.title} />)}

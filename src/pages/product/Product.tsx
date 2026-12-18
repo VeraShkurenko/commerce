@@ -87,7 +87,7 @@ export default function Product() {
         )}
 
         <br/>
-        {/* <Recommended pageData={pageData} /> */}
+        {pageData.recommended && <Recommended pageData={pageData} />}
     </>;
 }
 

@@ -1,10 +1,10 @@
-import type { ProductType } from "../../product/model/IProduct";
+import type IProduct from "../../product/model/IProduct";
 
 export default interface IProductSection {
     title?:       string,
     description?: string,
     slug?:        string,
     imageUrl?:    string,
-    products:     Array<ProductType>,
+    products:     Array<IProduct>,
     children?:    Array<IProductSection>
 }

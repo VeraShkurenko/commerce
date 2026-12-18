@@ -5,6 +5,7 @@
     justify-content: space-between;
     margin-bottom: 1em;
     flex: 1;
+    max-width: 300px; /* одна картка не розтягується на весь рядок */
 }
 
 .section-card div {

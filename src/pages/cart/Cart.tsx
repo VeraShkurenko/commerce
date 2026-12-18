@@ -7,13 +7,61 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import CartDao from '../../entities/cart/api/CartDao';
 import type CartType from '../../entities/cart/model/CartType';
 import OrderItemCard from './ui/OrderItemCard';
+import RestError from '../../entities/_rest/model/RestError';
+import type OrderConflict from '../../entities/cart/model/OrderConflict';
+import ButtonTypes from '../../features/buttons/types/ButtonTypes';
+import { ModalIcon } from '../../features/modal/ModalIcon';
 import useRestError from '../../features/rest_error/useRestError';
 
+// Помилки, властиві саме оформленню; решту (401, 500...) обробляє useRestError
+function orderErrorMessage(err:unknown):string|null {
+    if(!(err instanceof RestError)) return null;
+    if(err.code == 400) return "Сервер не прийняв кошик. Видаліть товари та додайте їх знову";
+    if(err.code == 409) return (err.data as Array<OrderConflict>).map(c =>
+        c.reason == "stock" ? `${c.title}: доступно лише ${c.stock} шт`
+        : c.reason == "price" ? `${c.title}: нова ціна ${c.price} грн, видаліть товар та додайте його знову`
+        : "Один з товарів більше не продається, видаліть його з кошику").join("; ");
+    return null;
+}
+
 export default function Cart() {
-    const {cart, setCart, user, setUser, showModal} = useContext(AppContext);
+    const {cart, setCart, user, setBusy, showModal} = useContext(AppContext);
+    const onRestError = useRestError("Кошик");
     const navigate = useNavigate();
     const {id} = useParams();
     const [searchParams, setSearchParams] = useSearchParams();
+
+    const placeOrder = () => {
+        setBusy(true);
+        CartDao.order(cart)
+        .then(order => {
+            setCart({price: 0.0, cartItems: []});
+            showModal({
+                title: "Кошик",
+                message: "Замовлення створене",
+                icon: ModalIcon.information,
+                buttons: [
+                    {title: "Переглянути", callback: () => navigate("/cart/" + order.id)},
+                    {title: "До покупок", type: ButtonTypes.White, callback: () => navigate("/")},
+                ]
+            });
+        })
+        .catch(err => {
+            const message = orderErrorMessage(err);
+            if(message) {
+                showModal({
+                    title: "Кошик",
+                    message,
+                    icon: ModalIcon.warning,
+                    buttons: [{title: "Закрити"}],
+                });
+            }
+            else {
+                onRestError(err);
+            }
+        })
+        .finally(() => setBusy(false));
+    };
 
     const buyClick = () => {
         if(!user) {
@@ -27,35 +75,14 @@ export default function Cart() {
             });
         }
         else {
-            // CartDao.order(cart)
-            // .then(_ => {
-            //     showModal({
-            //         title: "Кошик",
-            //         message: "Замовлення створене",
-            //     });
-            //     setCart({
-            //         price: 0.0,
-            //         cartItems: []
-            //     });
-            // })
-            // .catch(err => {
-            //     if(typeof err == 'number' && err == 401) {
-            //         setUser(null);
-            //         showModal({
-            //             title: "Кошик",
-            //             message: "Авторизована сесія добігла кінця",
-            //             buttons: [
-            //                 {title: "Увійти", callback: () => navigate('/auth')},
-            //             ]
-            //         });
-            //     }
-            //     else {
-            //         showModal({
-            //             title: "Кошик",
-            //             message: "Виникла помилка, повторіть спробу пізніше",
-            //         });
-            //     }
-            // });
+            showModal({
+                title: "Кошик",
+                message: `Оформити замовлення на суму ${cart.cartItems.reduce((s,ci) => s + ci.price, 0)} грн?`,
+                buttons: [
+                    {title: "Оформити", callback: placeOrder},
+                    {title: "Скасувати", type: ButtonTypes.White},
+                ]
+            });
         }
     };
 
@@ -125,7 +152,7 @@ function CartId({id}:{id:string}) {
             {order.cartItems?.reduce((s,ci) => s + ci.quantity, 0)} товарів &thinsp; 
             на суму {order.cartItems?.reduce((s,ci) => s + ci.price, 0)} грн
         </h1>
-        {order.cartItems?.map(cartItem => <CartItemCard key={cartItem.productVersionId} cartItem={cartItem} />)}
+        {order.cartItems?.map(cartItem => <OrderItemCard key={cartItem.productVersionId} cartItem={cartItem} />)}
 
     </div>}
     </>;

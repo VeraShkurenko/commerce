@@ -6,10 +6,11 @@ export default class SectionDao {
     static cacheSections:Array<HomePageSection>|undefined;
 
     static getSections(page:number=1, pageSize:number=4) {
-        return new Promise<IRestResponse>((resolve, _) => {
+        return new Promise<IRestResponse>((resolve, reject) => {
             fetch(`http://localhost:8080/java231web/section?page=${page}&pageSize=${pageSize}`)
             .then(r => r.json())
-            .then(resolve);
+            .then((j:IRestResponse) => j.status.isOk ? resolve(j) : reject(j))
+            .catch(reject);
         });
     }
 
@@ -146,8 +147,9 @@ export default class SectionDao {
         });
     }
 
-    static getSectionMock(slug:string) {
-        return new Promise<IProductSection>((resolve, reject) => {
+    static getSectionMock(slug:string): Promise<IProductSection> {
+        // тестові дані старого формату, без версій товарів
+        return new Promise<any>((resolve, reject) => {
             setTimeout(() => {
                 switch(slug) {
                     case 'apple': resolve({

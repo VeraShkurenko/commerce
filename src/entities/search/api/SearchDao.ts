@@ -1,8 +1,8 @@
 import type ISearchResult from "../model/ISearchResult";
 
 export default class SearchDao {
-    static GetSearchResult(data:string): Promise<ISearchResult> {
-        return new Promise<ISearchResult>((resolve, reject) => {
+    static GetSearchResult(_data:string): Promise<ISearchResult> {
+        return new Promise<ISearchResult>((resolve, _reject) => {
             setTimeout(
                 () => { 
                     resolve({
