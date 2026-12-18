@@ -3,7 +3,7 @@ import './ui/Cart.css';
 import { AppContext } from '../../features/app_context/AppContext';
 import CartItemCard from './ui/CartItemCard';
 import SiteButton from '../../features/buttons/SiteButton';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import CartDao from '../../entities/cart/api/CartDao';
 import type CartType from '../../entities/cart/model/CartType';
 import OrderItemCard from './ui/OrderItemCard';
@@ -12,6 +12,7 @@ export default function Cart() {
     const {cart, setCart, user, setUser, showModal} = useContext(AppContext);
     const navigate = useNavigate();
     const {id} = useParams();
+    const [searchParams, setSearchParams] = useSearchParams();
 
     const buyClick = () => {
         if(!user) {
@@ -56,6 +57,23 @@ export default function Cart() {
             // });
         }
     };
+
+    // Д.З. Перехід на /cart?checkout=true починає оформлення замовлення так,
+    // наче було натиснуто кнопку "Придбати"
+    useEffect(() => {
+        if(id || searchParams.get("checkout") !== "true") {
+            return;
+        }
+        // прибираємо параметр, щоб оновлення сторінки не запускало оформлення повторно
+        setSearchParams(prev => {
+            prev.delete("checkout");
+            return prev;
+        }, {replace: true});
+        // для порожнього кошику кнопки "Придбати" немає, тож і оформлювати нічого
+        if(cart.cartItems.length > 0) {
+            buyClick();
+        }
+    }, [id, searchParams]);
 
     return id ? <CartId id={id} /> : <>
     <h1 className="display-4">

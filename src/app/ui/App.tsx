@@ -13,8 +13,26 @@ import '../../shared/extensions/NumberExtensions';
 import '../../shared/extensions/StringExtensions';
 import '../../shared/extensions/DateExtensions';
 
+// Відновлення авторизації з постійного сховища. Виконується до першого рендеру,
+// щоб сторінки (напр. /cart?checkout=true) одразу знали, чи є користувач
+function restoreUser():UserType|null {
+  const savedUser = window.localStorage.getItem("user-231");
+  if(savedUser) {
+    try {
+      const u:UserType|null = JSON.parse(savedUser);
+      GlobalState.token = u?.token ?? null;
+      return u;
+    }
+    catch(err) {
+      console.error("User restore error: ", err);
+      GlobalState.token = null;
+    }
+  }
+  return null;
+}
+
 export default function App() {
-  const [user, setUser] = useState<UserType|null>(null);
+  const [user, setUser] = useState<UserType|null>(restoreUser);
   useEffect(() => {
     // GlobalState.token = user?.token ?? null;
     // console.log("app: GlobalState.token = ", GlobalState.token)
@@ -54,24 +72,6 @@ export default function App() {
   useEffect(() => {  // useEffect з порожнім масивом "спостереження"
     // виконується одноразово коли елемент вбудовується у DOM
     console.log("App started");
-    // на старті перевіряємо наявність у постійному сховищі збережених даних
-    const savedUser = window.localStorage.getItem("user-231");
-    if(savedUser) {
-      // відновлюємо авторизацію
-      try {
-        let u:UserType|null = JSON.parse(savedUser);
-        if(u) {
-          GlobalState.token = u.token;
-        }
-        setUser(u);
-      }
-      catch(err) {
-        console.error("User restore error: ", err);
-        GlobalState.token = null;
-      }
-      
-    }
-
     // повернена дія буде виконана при руйнуванні елемента (вилучення з DOM)
     return () => {
       console.log("App finished");
