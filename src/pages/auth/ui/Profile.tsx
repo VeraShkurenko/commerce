@@ -5,18 +5,24 @@ import ButtonTypes from "../../../features/buttons/types/ButtonTypes";
 import type CartType from "../../../entities/cart/model/CartType";
 import CartDao from "../../../entities/cart/api/CartDao";
 import { Link } from "react-router-dom";
+import useRestError from "../../../features/rest_error/useRestError";
 
 export default function Profile() {
     const {user, setUser} = useContext(AppContext);
     const [history, setHistory] = useState<Array<CartType>>([]);
+    const [historyError, setHistoryError] = useState<string|null>(null);
+    const onRestError = useRestError("Історія замовлень");
 
     useEffect(() => {
+        setHistoryError(null);
         if(!user) {
             setHistory([]);
         }
         else {
             // setTimeout(() => CartDao.loadHistory().then(setHistory), 10);
-            CartDao.loadHistory().then(setHistory);
+            CartDao.loadHistory()
+                .then(setHistory)
+                .catch(err => setHistoryError(onRestError(err)));
         }
     }, [user]);
 
@@ -42,7 +48,7 @@ export default function Profile() {
         <div className="col col-6 offset-1 border text-center p-3">
             <div className="row">
                 <div className="col col-4 offset-4">
-                    <img src={user?.imageUrl} alt={user?.login} className="w-100 rounded-circle" />       
+                    <img src={user?.imageUrl || "/img/user.jpg"} alt={user?.login} className="w-100 rounded-circle" />       
                 </div>
             </div>
             <h2 className="display-5">{user?.name}</h2>
@@ -86,6 +92,7 @@ export default function Profile() {
 
         <div className="col col-4 offset-1 border" style={{minHeight:500}}>
             <h2 className="display-5">Історія замовлень</h2>
+            {historyError && <p>{historyError}</p>}
             {history?.map((cart,i) => { 
                 const cnt = cart.cartItems.reduce((n, item) => n + item.quantity, 0);
                 return <Link to={"/cart/" + cart.id} key={cart.id ?? i}>

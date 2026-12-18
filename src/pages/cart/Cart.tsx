@@ -7,6 +7,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import CartDao from '../../entities/cart/api/CartDao';
 import type CartType from '../../entities/cart/model/CartType';
 import OrderItemCard from './ui/OrderItemCard';
+import useRestError from '../../features/rest_error/useRestError';
 
 export default function Cart() {
     const {cart, setCart, user, setUser, showModal} = useContext(AppContext);
@@ -96,13 +97,27 @@ export default function Cart() {
 function CartId({id}:{id:string}) {
     const {user} = useContext(AppContext);
     const [order, setOrder] = useState<CartType|null>(null);
+    const [error, setError] = useState<string|null>(null);
+    const onRestError = useRestError("Замовлення");
 
     useEffect(() => {
-        CartDao.loadOrderDetails(id).then(setOrder);
+        setOrder(null);
+        setError(null);
+        if(!user) {
+            setError("Для перегляду замовлення необхідно увійти в систему");
+            return;
+        }
+        // відповідь на застарілий запит (змінився id чи користувач) ігноруємо
+        let isActual = true;
+        CartDao.loadOrderDetails(id)
+            .then(data => { if(isActual) setOrder(data); })
+            .catch(err => { if(isActual) setError(onRestError(err)); });
+        return () => { isActual = false; };
     }, [id, user]);
 
     return <>
-    {!order ? <i>Loading...</i> : <div>
+    {error ? <h1 className="display-6 text-center">{error}</h1>
+    : !order ? <i>Loading...</i> : <div>
         <h1 className="display-4">
             <i className="bi bi-cart"></i>&thinsp; 
             Замовлення від {new Date(order.orderDt ?? order.deleteDt ?? order.createDt!).pretty()} &thinsp; 

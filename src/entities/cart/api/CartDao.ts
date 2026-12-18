@@ -1,10 +1,47 @@
 import GlobalState from "../../../features/global_state/GlobalState";
-import BaseDao from "../../config/BaseDao";
+import RestError from "../../_rest/model/RestError";
+import type IRestResponse from "../../_rest/model/IRestResponse";
+import Config from "../../config/Config";
 import type CartType from "../model/CartType";
 
 export default class CartDao {    
     static #cartKey = "cart-231";
     static #cartDefault:CartType = {cartItems:[], price: 0};
+
+    // Спільний запит до API кошиків (/cart...): додає токен, розбирає RestResponse
+    // та повертає його data. Будь-яка невдача - reject(RestError)
+    static async #requestApi<T>(path:string, init?:RequestInit):Promise<T> {
+        const headers = new Headers(init?.headers);
+        if(GlobalState.token && !headers.has("Authorization")) {
+            headers.set("Authorization", "Bearer " + GlobalState.token);
+        }
+
+        let response:Response;
+        try {
+            response = await fetch(Config.backendUrl + "cart" + path, {...init, headers});
+        }
+        catch {
+            throw new RestError({code: 0, message: "Network error"});
+        }
+
+        let rest:IRestResponse|null = null;
+        try {
+            rest = await response.json();
+        }
+        catch { /* тіло не JSON, напр. HTML-сторінка помилки сервера */ }
+
+        if(!rest?.status) {
+            throw new RestError({
+                code: response.ok ? 500 : response.status,
+                message: "Response is not a RestResponse"
+            });
+        }
+        // Результат визначає саме RestResponse: помилка може прийти і з HTTP-кодом 200
+        if(!rest.status.isOk) {
+            throw new RestError(rest.status, rest.data);
+        }
+        return rest.data;
+    }
 
     static save(cart:CartType) {
         window.localStorage.setItem(CartDao.#cartKey, JSON.stringify(cart));
@@ -22,45 +59,15 @@ export default class CartDao {
         }
         return CartDao.#cartDefault;
     }
+
     static loadHistory():Promise<Array<CartType>> {
-        return new Promise((resolve, reject) => {
-            fetch("http://localhost:8080/java231web/cart/history", {
-                headers: {
-                    "Authorization": "Bearer " + GlobalState.token
-                }
-            })
-            .then(r => { 
-                if(r.ok) {
-                    return r.json();
-                }
-                reject(r.status);
-            })
-            .then(j => {
-                // console.log(j)
-                resolve(j.data);
-            })
-            .catch(reject);
-        });
-    };
-     static loadOrderDetails(id:string):Promise<CartType> {
-        return new Promise((resolve, reject) => {
-              fetch("http://localhost:8080/java231web/cart/id/" +id, {
-                headers: {
-                    "Authorization": "Bearer " + "381548f8-b653-11f1-828e-62517600596c"// GlobalState.token
-                }})
-            .then(r => { 
-                if(r.ok) {
-                    return r.json();
-                }
-                reject(r.status);
-            })
-            .then(j => {
-                console.log("loadOrderDetails", j)
-                resolve(j.data);
-            })
-            .catch(reject);
-        });
+        return CartDao.#requestApi("/history");
     }
+
+    static loadOrderDetails(id:string):Promise<CartType> {
+        return CartDao.#requestApi("/id/" + encodeURIComponent(id));
+    }
+
      static calcPrices(cart:CartType) {
         let total = 0.0;
         for(let ci of cart.cartItems) {
